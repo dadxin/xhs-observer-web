@@ -8,8 +8,13 @@ export function normalizeImageSettings(input={}){
   }
   return {qualityPreset,quality:IMAGE_QUALITY_PRESETS[qualityPreset]};
 }
-// Preserve all source pixels. Compression only changes JPEG encoding quality.
-export function fitImage(width,height){if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1)throw new Error('Invalid source image dimensions');return {width,height,scale:1};}
+// Downscale oversized HiDPI screenshots for fast browser OCR while preserving aspect ratio.
+export const MAX_CAPTURE_WIDTH=640,MAX_CAPTURE_HEIGHT=1440;
+export function fitImage(width,height){
+  if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1)throw new Error('Invalid source image dimensions');
+  const scale=Math.min(1,MAX_CAPTURE_WIDTH/width,MAX_CAPTURE_HEIGHT/height);
+  return {width:Math.max(1,Math.round(width*scale)),height:Math.max(1,Math.round(height*scale)),scale};
+}
 export const CAPTURE_FRAME_TIMEOUT_MS=15000;
 export function captureTimeout(stage){return Object.assign(new Error('Screen capture timed out'),{code:'CAPTURE_TIMEOUT',stage});}
 // Bound application waiting without pretending native capture/encoding is cancellable.

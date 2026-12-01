@@ -1,7 +1,7 @@
-import {screenCapture} from './core/capture.js';
-import {DeviceRTCTransport} from './core/device-rtc.js';
-import {createDeviceURL} from './core/device-url.js';
-import {observe} from './core/observe.js';
+import {screenCapture} from './core/capture.js?v=2';
+import {DeviceRTCTransport} from './core/device-rtc.js?v=2';
+import {createDeviceURL} from './core/device-url.js?v=2';
+import {observe} from './core/observe.js?v=2';
 import {pinyin} from './vendor/pinyin/pinyin.mjs';
 const $=id=>document.getElementById(id);
 let transport=null,worker=null,run=0,connectionRun=0,token='',client='',seq=0,feedback={};
@@ -49,7 +49,7 @@ async function getWorker(){
  if(worker)return worker;
  if(!globalThis.Tesseract?.createWorker)throw new Error('OCR 程序加载失败');
  const base=new URL('./vendor/tesseract/',location.href).href;
- worker=await Tesseract.createWorker('chi_sim',1,{workerPath:base+'worker.min.js',corePath:base,langPath:base,workerBlobURL:false,cacheMethod:'none'});
+ worker=await Tesseract.createWorker('chi_sim',1,{workerPath:base+'worker.min.js',corePath:base,langPath:base,workerBlobURL:false,cacheMethod:'write'});
  return worker;
 }
 async function framePixels(blob,width,height){
@@ -89,7 +89,8 @@ $('share').addEventListener('click',()=>{
     if(/^[a-z]+$/.test(roman)){observation.imeTarget=target;observation.pinyin=roman;}
    }
    const frameAgeMs=Math.min(65535,Math.max(0,Math.ceil(performance.now()-frame.requestedAtMs)));
-   if(frameAgeMs>7500||frame.width>=frame.height)observation={view:'unknown'};
+   const stale=frameAgeMs>7500,landscape=frame.width>=frame.height;
+   if(stale||landscape)observation={view:'unknown'};
    const capturedAtMs=Date.now()-frameAgeMs;
    const next=++seq;
    const response=await transport.fetch(new URL('/v1/xhs/frame',transport.baseUrl),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token,client,seq:next,epoch,width:frame.width,height:frame.height,geometry:frame.orientationEpoch,frameAgeMs,capturedAtMs,...observation})});
@@ -106,8 +107,10 @@ $('share').addEventListener('click',()=>{
     data.state==='running'?data.phase:data.reason,
     typeof data.count==='number'&&data.count>0?'本轮完成 '+data.count+' 项':''
    ].filter(Boolean).join(' · ');
+   const sec=(frameAgeMs/1000).toFixed(1)+'s';
    const authors=Array.isArray(observation.cards)&&observation.cards.length?' · 识别到：'+observation.cards.map(c=>c.author).slice(0,4).join('、'):'';
-   capture(`共享中 (${frame.width}×${frame.height}) · ${viewNames[observation.view]||'页面待识别'}${authors}`);
+   const diag=landscape?`横屏 ${frame.width}×${frame.height}，请保持竖屏`:stale?`${frame.width}×${frame.height} · 识别 ${sec} 超时`:`${frame.width}×${frame.height} · ${sec}`;
+   capture(`共享中 (${diag}) · ${viewNames[observation.view]||'页面待识别'}${authors}`);
    await new Promise(resolve=>setTimeout(resolve,500));
   }
  }catch(error){if(generation===run){screenCapture.stop('observation_failed');capture('观测已停止：'+(error.message||String(error)));controls();}}
