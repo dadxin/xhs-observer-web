@@ -75,9 +75,11 @@ export function observe(data,width,height,ime={}){
   if(follows.length===1){const follow=follows[0],fp=point(follow.bbox,width,height);
    const names=lines.filter(l=>{const p=point(l.bbox,width,height);return l!==follow&&l.confidence>=80&&isName(textLine(l))&&p[0]<fp[0]&&p[0]>800&&p[1]>300&&p[1]<1800&&Math.abs(p[1]-fp[1])<180;});
    if(names.length===1){o.author=textLine(names[0]);buttons.author=point(names[0].bbox,width,height);
-    // A visible comment-count heading is the lower boundary of the note text.
+    // Prefer visible comment-count or publish metadata as lower boundary; fall back to bottom bar for tall-image notes.
     const ends=lines.filter(l=>/^(?:全部评论|共\s*\d+\s*条评论|\d+\s*条评论)$/.test(textLine(l))&&inBand(l,5000,8500));
-    if(ends.length===1){const end=ends[0],candidates=lines.filter(l=>l.confidence>=85&&l.bbox.y0>height*.28&&l.bbox.y1<end.bbox.y0&&l.bbox.x0>=width*.03&&l.bbox.x0<width*.20&&l.bbox.x1<=width*.97).sort((a,b)=>a.bbox.y0-b.bbox.y0);
+    const metas=lines.filter(l=>/^(?:编辑于|发布于|昨天|今天|前天|\d{1,2}-\d{1,2}\b|IP属地)/.test(textLine(l))&&inBand(l,4500,8900));
+    const lowerY=ends.length===1?ends[0].bbox.y0:metas.length>=1?metas[0].bbox.y0:(footer.length===1?footer[0].bbox.y0-height*.02:0);
+    if(lowerY>height*.35){const candidates=lines.filter(l=>l.confidence>=85&&l.bbox.y0>height*.28&&l.bbox.y1<lowerY&&l.bbox.x0>=width*.03&&l.bbox.x0<width*.20&&l.bbox.x1<=width*.97).sort((a,b)=>a.bbox.y0-b.bbox.y0);
      const valid=candidates.length>=2&&candidates.length<=8&&candidates.every((l,i)=>textLine(l).length>=2&&textLine(l).length<=180&&!/^(?:关注|已关注|分享|展开|收起|编辑于|发布于|\d+条评论|全部评论)$/.test(textLine(l))&&(i===0||l.bbox.y0>=candidates[i-1].bbox.y1&&l.bbox.y0-candidates[i-1].bbox.y1<height*.035))&&candidates[0].bbox.y1-candidates[0].bbox.y0>=.9*(candidates[1].bbox.y1-candidates[1].bbox.y0);
      if(valid){const title=textLine(candidates[0]),body=candidates.slice(1).map(textLine).join('\n');if(title.length<=60&&body.length<=300&&!/(?:…|\.{3}|展开全文|展开更多)/.test(title+' '+body)){o.title=title;o.body=body;}}
     }

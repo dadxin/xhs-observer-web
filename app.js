@@ -106,7 +106,8 @@ $('share').addEventListener('click',()=>{
     data.state==='running'?data.phase:data.reason,
     typeof data.count==='number'&&data.count>0?'本轮完成 '+data.count+' 项':''
    ].filter(Boolean).join(' · ');
-   capture('共享中 · '+(viewNames[observation.view]||'页面待识别'));
+   const authors=Array.isArray(observation.cards)&&observation.cards.length?' · 识别到：'+observation.cards.map(c=>c.author).slice(0,4).join('、'):'';
+   capture(`共享中 (${frame.width}×${frame.height}) · ${viewNames[observation.view]||'页面待识别'}${authors}`);
    await new Promise(resolve=>setTimeout(resolve,500));
   }
  }catch(error){if(generation===run){screenCapture.stop('observation_failed');capture('观测已停止：'+(error.message||String(error)));controls();}}
