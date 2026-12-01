@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <title>共享 iPhone 屏幕</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>共享 iPhone 屏幕</h1>
+    <p>按 iPhone 的提示共享屏幕，然后切到小红书发现页，短按设备按钮启动。</p>
+    <div class="actions">
+      <button id="share" disabled>共享屏幕</button>
+      <button id="stop" hidden disabled>停止共享</button>
+    </div>
+    <section aria-label="连接状态" aria-live="polite">
+      <p id="status">等待设备连接</p>
+      <p id="capture">未共享</p>
+      <p id="board">等待设备状态</p>
+    </section>
+    <details id="manualConnection">
+      <summary>手动连接</summary>
+      <form id="connection">
+        <label>Safari 连接码<textarea id="code" rows="3" spellcheck="false" required autocomplete="off" placeholder="粘贴设备面板里的连接码"></textarea></label>
+        <button id="connect">连接</button>
+      </form>
+    </details>
+  </main>
+  <script src="vendor/tesseract/tesseract.min.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
